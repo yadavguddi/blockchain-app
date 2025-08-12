@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Lock Contract Frontend</title>
+</head>
+<body>
+  <h2>Lock Contract Interaction</h2>
+
+  <button id="connectButton">Connect Wallet</button>
+  <p id="walletAddress"></p>
+
+  <button id="getOwner">Get Owner</button>
+  <p id="ownerAddress"></p>
+
+  <button id="getUnlockTime">Get Unlock Time</button>
+  <p id="unlockTimeValue"></p>
+
+  <button id="withdraw">Withdraw</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.min.js"></script>
+  <script>
+    const contractAddress = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+    const contractABI = [
+      {
+        "inputs": [
+          { "internalType": "uint256", "name": "_unlockTime", "type": "uint256" }
+        ],
+        "stateMutability": "payable",
+        "type": "constructor"
+      },
+      {
+        "anonymous": false,
+        "inputs": [
+          { "indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256" },
+          { "indexed": false, "internalType": "uint256", "name": "when", "type": "uint256" }
+        ],
+        "name": "Withdrawal",
+        "type": "event"
+      },
+      {
+        "inputs": [],
+        "name": "owner",
+        "outputs": [
+          { "internalType": "address payable", "name": "", "type": "address" }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "unlockTime",
+        "outputs": [
+          { "internalType": "uint256", "name": "", "type": "uint256" }
+        ],
+        "stateMutability": "view",
+        "type": "function"
+      },
+      {
+        "inputs": [],
+        "name": "withdraw",
+        "outputs": [],
+        "stateMutability": "nonpayable",
+        "type": "function"
+      }
+    ];
+
+    let provider;
+    let signer;
+    let contract;
+
+    document.getElementById("connectButton").onclick = async () => {
+      if (window.ethereum) {
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = provider.getSigner();
+        document.getElementById("walletAddress").innerText = "Connected: " + await signer.getAddress();
+        contract = new ethers.Contract(contractAddress, contractABI, signer);
+      } else {
+        alert("Please install MetaMask!");
+      }
+    };
+
+    document.getElementById("getOwner").onclick = async () => {
+      if (contract) {
+        const owner = await contract.owner();
+        document.getElementById("ownerAddress").innerText = "Owner: " + owner;
+      }
+    };
+
+    document.getElementById("getUnlockTime").onclick = async () => {
+      if (contract) {
+        const unlockTime = await contract.unlockTime();
+        document.getElementById("unlockTimeValue").innerText = "Unlock Time: " + unlockTime.toString();
+      }
+    };
+
+    document.getElementById("withdraw").onclick = async () => {
+      if (contract) {
+        try {
+          const tx = await contract.withdraw();
+          await tx.wait();
+          alert("Withdrawal successful!");
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+      }
+    };
+  </script>
+</body>
+</html>
